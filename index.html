@@ -1,0 +1,1881 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TP3 SCADA WinCC — Gestion des Utilisateurs &amp; Vue Type (Faceplate)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #090d16;
+            --bg-secondary: #0f1624;
+            --bg-card: #111827;
+            --bg-card-hover: #172136;
+            --border-color: #1f2937;
+            --accent-cyan: #06b6d4;
+            --accent-violet: #6366f1;
+            --accent-emerald: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-rose: #ef4444;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            background-image:
+                radial-gradient(circle at 12% 14%, rgba(6, 182, 212, 0.09) 0%, transparent 42%),
+                radial-gradient(circle at 88% 24%, rgba(99, 102, 241, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.05) 0%, transparent 50%);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            line-height: 1.65;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(9, 13, 22, 0.92);
+            backdrop-filter: blur(12px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0.85rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 700;
+            font-size: 1.02rem;
+            color: var(--text-primary);
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+            color: #090d16;
+            padding: 0.25rem 0.65rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.05em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.83rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            padding: 0.35rem 0.65rem;
+            border-radius: 6px;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent-cyan);
+            background: rgba(6, 182, 212, 0.12);
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1.8rem 1.5rem 4rem;
+        }
+
+        /* Hero */
+        .hero {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-card));
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.85rem 2rem;
+            margin-bottom: 1.75rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-violet), var(--accent-emerald));
+        }
+
+        .meta-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            padding: 0.24rem 0.72rem;
+            border-radius: 999px;
+            background: rgba(6, 182, 212, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(6, 182, 212, 0.28);
+        }
+
+        .tag.violet {
+            background: rgba(99, 102, 241, 0.12);
+            color: #a5b4fc;
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .tag.emerald {
+            background: rgba(16, 185, 129, 0.12);
+            color: #6ee7b7;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        h1 {
+            font-size: clamp(1.4rem, 2.8vw, 2rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.65rem;
+            background: linear-gradient(to right, #f9fafb, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-secondary);
+            max-width: 960px;
+            font-size: 0.94rem;
+        }
+
+        /* Main Mode Switcher Tabs */
+        .mode-tabs {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.75rem;
+            flex-wrap: wrap;
+            background: var(--bg-secondary);
+            padding: 0.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .mode-tab-btn {
+            flex: 1;
+            min-width: 240px;
+            padding: 0.75rem 1.2rem;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+        }
+
+        .mode-tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .mode-tab-btn.active {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.18), rgba(99, 102, 241, 0.18));
+            border-color: rgba(6, 182, 212, 0.45);
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.15);
+        }
+
+        /* Section Headers */
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin: 2.2rem 0 1.15rem;
+            padding-bottom: 0.55rem;
+            border-bottom: 1px solid var(--border-color);
+            scroll-margin-top: 85px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .step-num {
+            background: rgba(99, 102, 241, 0.18);
+            color: #a5b4fc;
+            border: 1px solid rgba(99, 102, 241, 0.38);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+        }
+
+        /* Cards & Lists */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.4rem;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover {
+            border-color: rgba(6, 182, 212, 0.42);
+        }
+
+        .card h3 {
+            font-size: 1.03rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .time-badge {
+            font-family: var(--font-mono);
+            font-size: 0.73rem;
+            padding: 0.16rem 0.52rem;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            white-space: nowrap;
+        }
+
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+        }
+
+        .step-list li {
+            counter-increment: step-counter;
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 0.78rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .step-list li:last-child {
+            margin-bottom: 0;
+        }
+
+        .step-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0.15rem;
+            width: 1.35rem;
+            height: 1.35rem;
+            background: rgba(6, 182, 212, 0.16);
+            color: var(--accent-cyan);
+            border-radius: 50%;
+            font-size: 0.74rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+        }
+
+        .verify-pill {
+            display: block;
+            margin-top: 0.85rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            background: rgba(16, 185, 129, 0.08);
+            border: 1px solid rgba(16, 185, 129, 0.24);
+            color: #a7f3d0;
+            font-size: 0.82rem;
+        }
+
+        code {
+            font-family: var(--font-mono);
+            background: rgba(9, 13, 22, 0.95);
+            color: var(--accent-cyan);
+            padding: 0.14rem 0.42rem;
+            border-radius: 4px;
+            font-size: 0.83em;
+            border: 1px solid rgba(6, 182, 212, 0.22);
+        }
+
+        /* Code Block with Copy Button */
+        .code-box {
+            background: #070a12;
+            border: 1px solid #1f2937;
+            border-radius: 9px;
+            margin-top: 0.75rem;
+            overflow: hidden;
+        }
+
+        .code-box-header {
+            background: #0f1624;
+            padding: 0.42rem 0.8rem;
+            border-bottom: 1px solid #1f2937;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .copy-btn {
+            background: rgba(6, 182, 212, 0.14);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(6, 182, 212, 0.35);
+            padding: 0.2rem 0.6rem;
+            border-radius: 5px;
+            font-family: var(--font-sans);
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent-cyan);
+            color: #090d16;
+        }
+
+        pre {
+            padding: 0.85rem 1rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            line-height: 1.52;
+            color: #e2e8f0;
+            overflow-x: auto;
+            white-space: pre;
+        }
+
+        /* Callouts */
+        .callout {
+            background: rgba(245, 158, 11, 0.08);
+            border-left: 4px solid var(--accent-amber);
+            border-radius: 0 10px 10px 0;
+            padding: 0.95rem 1.2rem;
+            margin: 1.15rem 0;
+            font-size: 0.89rem;
+            color: #fde68a;
+        }
+
+        .callout.danger {
+            background: rgba(239, 68, 68, 0.08);
+            border-left-color: var(--accent-rose);
+            color: #fecaca;
+        }
+
+        .callout.info {
+            background: rgba(6, 182, 212, 0.08);
+            border-left-color: var(--accent-cyan);
+            color: #cffafe;
+        }
+
+        .callout strong {
+            display: block;
+            margin-bottom: 0.28rem;
+            font-size: 0.94rem;
+        }
+
+        /* Tables */
+        .table-wrapper {
+            overflow-x: auto;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin: 1rem 0 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.86rem;
+        }
+
+        th {
+            background: rgba(15, 22, 36, 0.95);
+            color: var(--accent-cyan);
+            font-weight: 600;
+            padding: 0.8rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.72rem 1rem;
+            border-bottom: 1px solid rgba(31, 41, 55, 0.75);
+            color: var(--text-secondary);
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* WINCC RUNTIME SIMULATOR TP3 */
+        .hmi-frame {
+            background: #111827;
+            border: 2px solid #374151;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+
+        .hmi-titlebar {
+            background: linear-gradient(90deg, #090d16, #1f2937);
+            padding: 0.6rem 1.1rem;
+            border-bottom: 1px solid #374151;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+        }
+
+        .hmi-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+            margin-right: 0.45rem;
+        }
+
+        /* Accueil.PDL Header with Auth + MachineName + Clock */
+        .accueil-header {
+            background: #1f2937;
+            border-bottom: 2px solid #374151;
+            padding: 0.85rem 1.15rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+        }
+
+        .wincc-sys-box {
+            background: #f3f4f6;
+            color: #111827;
+            border: 2px inset #9ca3af;
+            border-radius: 4px;
+            padding: 0.35rem 0.75rem;
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 0.86rem;
+            min-width: 145px;
+            text-align: center;
+        }
+
+        .wincc-sys-label {
+            font-size: 0.7rem;
+            color: #9ca3af;
+            font-family: var(--font-mono);
+            margin-bottom: 0.15rem;
+        }
+
+        .wincc-classic-btn {
+            background: linear-gradient(180deg, #e5e7eb, #d1d5db);
+            color: #111827;
+            border: 2px outset #f9fafb;
+            border-radius: 4px;
+            padding: 0.4rem 0.9rem;
+            font-weight: 700;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .wincc-classic-btn:hover {
+            background: #f3f4f6;
+            border-color: #06b6d4;
+        }
+
+        .wincc-classic-btn:active {
+            border-style: inset;
+        }
+
+        .wincc-classic-btn.green-text {
+            color: #15803d;
+        }
+
+        .wincc-classic-btn.active-btn {
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            color: #ffffff;
+            border: 2px solid #67e8f9;
+        }
+
+        .analog-clock-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            background: #090d16;
+            border: 1px solid #374151;
+            padding: 0.35rem 0.75rem;
+            border-radius: 8px;
+        }
+
+        .pic-win-area {
+            background: #0b101b;
+            min-height: 490px;
+            padding: 1.25rem;
+        }
+
+        /* Faceplate Boite_Moteur.pdl styling */
+        .faceplate-window {
+            background: #1f2937;
+            border: 2px solid #4b5563;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+            width: 100%;
+            max-width: 295px;
+            transition: all 0.2s;
+        }
+
+        .faceplate-titlebar {
+            background: linear-gradient(90deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            padding: 0.38rem 0.7rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .faceplate-body {
+            padding: 0.85rem;
+            background: #cbd5e1;
+            color: #0f172a;
+        }
+
+        .fp-header-box {
+            background: #ffffff;
+            border: 1px solid #64748b;
+            border-radius: 4px;
+            padding: 0.3rem 0.4rem;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.78rem;
+            line-height: 1.25;
+            color: #0f172a;
+        }
+
+        .fp-bar-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            margin: 0.6rem 0;
+        }
+
+        .fp-bar-track {
+            width: 48px;
+            height: 175px;
+            background: #64748b;
+            border: 2px inset #475569;
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+
+        .fp-bar-fill {
+            width: 100%;
+            height: 0%;
+            background: #06b6d4;
+            transition: height 0.2s ease, background-color 0.2s ease;
+        }
+
+        .fp-bar-fill.over-1300 {
+            background: #ef4444;
+        }
+
+        .fp-threshold-1300 {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 92.85%;
+            border-top: 2px solid #ef4444;
+            z-index: 4;
+        }
+
+        .fp-scale {
+            height: 175px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .fp-io-green {
+            background: #22c55e;
+            border: 2px inset #15803d;
+            color: #052e16;
+            font-family: var(--font-mono);
+            font-weight: 800;
+            font-size: 0.92rem;
+            text-align: center;
+            padding: 0.25rem 0.35rem;
+            width: 100%;
+            border-radius: 3px;
+            transition: background-color 0.2s;
+        }
+
+        .fp-io-green.edited-flash {
+            background: #fde047;
+        }
+
+        .fp-switch-box {
+            background: #94a3b8;
+            border: 2px inset #64748b;
+            width: 44px;
+            height: 54px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .fp-lever-on {
+            width: 30px;
+            height: 10px;
+            background: #22c55e;
+            border: 1px solid #14532d;
+            border-radius: 2px;
+        }
+
+        .fp-lever-off {
+            width: 30px;
+            height: 10px;
+            background: #ef4444;
+            border: 1px solid #7f1d1d;
+            border-radius: 2px;
+        }
+
+        .fp-user-footer {
+            margin-top: 0.65rem;
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            border: 1px solid #475569;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+
+        .fp-user-footer div:first-child {
+            background: #ffffff;
+            color: #0f172a;
+            padding: 0.25rem 0.4rem;
+        }
+
+        .fp-user-footer div:last-child {
+            background: #64748b;
+            color: #ffffff;
+            padding: 0.25rem 0.4rem;
+            text-align: center;
+            font-family: var(--font-mono);
+        }
+
+        /* WinCC Login Modal & Permission Alert Box */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            padding: 1rem;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .wincc-dialog {
+            background: #1f2937;
+            border: 2px solid #4b5563;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 410px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.85);
+        }
+
+        .wincc-dialog-title {
+            background: linear-gradient(90deg, #0284c7, #4f46e5);
+            color: #ffffff;
+            padding: 0.55rem 0.9rem;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .wincc-dialog-body {
+            padding: 1.2rem;
+        }
+
+        .dialog-input {
+            width: 100%;
+            background: #090d16;
+            border: 1px solid #374151;
+            color: #f3f4f6;
+            padding: 0.55rem 0.75rem;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            margin-top: 0.3rem;
+        }
+
+        /* Checklist */
+        .checklist-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            scroll-margin-top: 85px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-primary);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 0.75rem 0 1.25rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            transition: width 0.35s ease;
+        }
+
+        .check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.62rem 0.85rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s;
+            user-select: none;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .check-item:hover {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .check-item input[type="checkbox"] {
+            margin-top: 0.22rem;
+            accent-color: var(--accent-cyan);
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .check-item.completed span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .reset-btn {
+            background: rgba(156, 163, 175, 0.1);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 0.32rem 0.78rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .reset-btn:hover {
+            color: var(--text-primary);
+            border-color: var(--accent-cyan);
+        }
+
+        .search-bar-wrap {
+            margin-top: 1.25rem;
+            display: flex;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 250px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 0.6rem 0.95rem;
+            border-radius: 9px;
+            font-size: 0.88rem;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .filter-pill {
+            background: rgba(6, 182, 212, 0.1);
+            border: 1px solid rgba(6, 182, 212, 0.25);
+            color: var(--accent-cyan);
+            padding: 0.42rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .filter-pill.active, .filter-pill:hover {
+            background: var(--accent-cyan);
+            color: #090d16;
+        }
+
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.84rem;
+            margin-top: 3rem;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="nav-container">
+        <div class="brand">
+            <span class="brand-badge">SCADA • WINCC TP3</span>
+            <span>Gestion des Utilisateurs &amp; Vue Type (Faceplate)</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#top" onclick="switchMainTab('sim')">Simulateur TP3</a>
+            <a href="#part1" onclick="switchMainTab('guide')">1. Utilisateurs</a>
+            <a href="#part2-1" onclick="switchMainTab('guide')">2.1 Structure &amp; Boite_Moteur</a>
+            <a href="#part2-2" onclick="switchMainTab('guide')">2.2 Préfixes &amp; DB101-103</a>
+            <a href="#vbs-fix" onclick="switchMainTab('guide')">Scripts &amp; Dépannage</a>
+            <a href="#checklist" onclick="switchMainTab('guide')">Checklist</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container" id="top">
+    <!-- HERO -->
+    <section class="hero">
+        <div class="meta-tags">
+            <span class="tag">SIMATIC WinCC 7.5 • UserAdministrator</span>
+            <span class="tag violet">Structure Moteur • Boite_Moteur.pdl • @NOTP::</span>
+            <span class="tag emerald">Scripts C (PWRTLogin / SetTagPrefix) &amp; VBS</span>
+        </div>
+        <h1>TP 3 — Gestion des Utilisateurs, Autorisations &amp; Vue Type (Faceplate)</h1>
+        <p>
+            Guide rapide, complet et interactif pour réaliser le TP3 : configuration des raccourcis (<code>Ctrl+L</code> / <code>Ctrl+O</code>), scripts C <code>PWRTLogin('c')</code> et <code>PWRTLogout()</code>, affichage de <code>@CurrentUser</code> et <code>@LocalMachineName</code>, protection par autorisations, création du type de structure <code>Moteur</code>, bloc d'affichage réutilisable <code>Boite_Moteur.pdl</code> avec <code>@NOTP::</code>, commutation dynamique de 7 préfixes (<code>Moteur_1..3</code>, <code>DB Utilisateur</code>, <code>Machine 1..3</code>) et activation du <strong>Contrôle-commande</strong> sur <code>DB101–DB103</code>.
+        </p>
+    </section>
+
+    <!-- MAIN MODE SWITCHER -->
+    <div class="mode-tabs">
+        <button type="button" id="tabBtnSim" class="mode-tab-btn active" onclick="switchMainTab('sim')">
+            <span>🖥️</span> Simulateur WinCC Runtime TP3 (Interactif)
+        </button>
+        <button type="button" id="tabBtnGuide" class="mode-tab-btn" onclick="switchMainTab('guide')">
+            <span>📘</span> Guide Pas-à-Pas Complet, Codes C/VBS &amp; Checklist
+        </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 1 : SIMULATEUR INTERACTIF WINCC RUNTIME TP3                      -->
+    <!-- ===================================================================== -->
+    <section id="panel-sim">
+        <div class="callout info" style="margin-top: 0;">
+            <strong>Testez le TP3 en direct (Raccourcis clavier actifs : <code>Ctrl + L</code> pour Connexion, <code>Ctrl + O</code> pour Déconnexion) :</strong>
+            Connectez-vous en tant que <code>Paul</code> (Opérateur : accès complet), <code>Invite</code> (Lecture seule : accès refusé sur Moteur et Consigne), ou <code>Admin</code>. Basculez ensuite entre le mode <strong>3 Fenêtres de vues</strong> et le mode <strong>7 Préfixes dynamiques</strong> (<code>Moteur 1..3</code>, <code>DB Utilisateur</code>, <code>Machine 1..3</code>).
+        </div>
+
+        <div class="hmi-frame">
+            <!-- Barre de titre WinCC Runtime -->
+            <div class="hmi-titlebar">
+                <div><span class="hmi-dot"></span><strong>WinCC-Runtime — PosteDeCommande (Accueil.PDL)</strong></div>
+                <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                    <span>Droits actifs : <strong id="activePermsBadge" style="color: #ef4444;">Aucun (Non connecté)</strong></span>
+                </div>
+            </div>
+
+            <!-- En-tête Accueil.PDL (Page 1 du TP3) -->
+            <div class="accueil-header">
+                <!-- Boutons Connexion / Déconnexion + @CurrentUser -->
+                <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
+                    <div style="display: flex; flex-direction: column; gap: 0.35rem;">
+                        <button type="button" class="wincc-classic-btn green-text" onclick="openLoginDialog()">Connexion (Ctrl+L)</button>
+                        <button type="button" class="wincc-classic-btn green-text" onclick="doLogout()">Déconnexion (Ctrl+O)</button>
+                    </div>
+                    <div>
+                        <div class="wincc-sys-label">Variable système : <code>@CurrentUser</code></div>
+                        <div class="wincc-sys-box" id="simCurrentUserBox">Nom d'utilisateur (---)</div>
+                    </div>
+                </div>
+
+                <!-- @LocalMachineName + Horloge analogique/numérique -->
+                <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                    <div>
+                        <div class="wincc-sys-label">Variable système : <code>@LocalMachineName</code></div>
+                        <div class="wincc-sys-box" id="simMachineNameBox">POSTE-SCADA-01</div>
+                    </div>
+                    <div class="analog-clock-wrap">
+                        <svg width="42" height="42" viewBox="0 0 40 40">
+                            <circle cx="20" cy="20" r="18" fill="#e5e7eb" stroke="#64748b" stroke-width="2"/>
+                            <line id="clockHourHand" x1="20" y1="20" x2="20" y2="10" stroke="#111827" stroke-width="2.4" stroke-linecap="round"/>
+                            <line id="clockMinHand" x1="20" y1="20" x2="28" y2="20" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/>
+                            <line id="clockSecHand" x1="20" y1="20" x2="20" y2="6" stroke="#ef4444" stroke-width="1.2" stroke-linecap="round"/>
+                            <circle cx="20" cy="20" r="2" fill="#111827"/>
+                        </svg>
+                        <div id="simDigitalClock" style="font-family: var(--font-mono); font-weight: 700; color: #06b6d4; font-size: 0.88rem;">--:--:--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zone FENÊTRE DE VUE -->
+            <div class="pic-win-area">
+                <!-- Barre de sélection du sous-écran TP3 -->
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid #1f2937;">
+                    <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+                        <button type="button" id="btnSubFaceplate3" class="wincc-classic-btn active-btn" onclick="setSimSubView('faceplate3')">II.1 — ImageDesMoteurs (3 Fenêtres)</button>
+                        <button type="button" id="btnSubFaceplate7" class="wincc-classic-btn" onclick="setSimSubView('faceplate7')">II.2 — ImageDesMoteurs (7 Préfixes DB)</button>
+                        <button type="button" id="btnSubMoteurProtected" class="wincc-classic-btn" onclick="tryOpenProtectedMoteur()">🔒 Vue Moteur.PDL (Autorisation requise)</button>
+                    </div>
+                    <div style="font-family: var(--font-mono); font-size: 0.76rem; color: #9ca3af;">
+                        <code>@NOTP::@CurrentUser</code> actif dans chaque faceplate
+                    </div>
+                </div>
+
+                <!-- SOUS-VUE A : ImageDesMoteurs avec 3 Fenêtres de vues (Moteur_1., Moteur_2., Moteur_3.) -->
+                <div id="subview-faceplate3">
+                    <div style="display: flex; gap: 1.2rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.2rem;">
+                        <button type="button" class="wincc-classic-btn" onclick="toggleWindowVisibility('Moteur_1.')">Moteur 1 (Afficher/Masquer)</button>
+                        <button type="button" class="wincc-classic-btn" onclick="toggleWindowVisibility('Moteur_2.')">Moteur 2 (Afficher/Masquer)</button>
+                        <button type="button" class="wincc-classic-btn" onclick="toggleWindowVisibility('Moteur_3.')">Moteur 3 (Afficher/Masquer)</button>
+                    </div>
+                    <div id="threeWindowsContainer" style="display: flex; justify-content: center; gap: 1.25rem; flex-wrap: wrap;"></div>
+                </div>
+
+                <!-- SOUS-VUE B : ImageDesMoteurs avec 7 boutons à gauche et 1 Fenêtre de vue dynamique -->
+                <div id="subview-faceplate7" style="display: none;">
+                    <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: flex-start; justify-content: center;">
+                        <!-- 7 boutons à gauche (Page 6 du TP3) -->
+                        <div style="display: flex; flex-direction: column; gap: 0.55rem; min-width: 175px; background: #111827; padding: 1rem; border-radius: 10px; border: 1px solid #1f2937;">
+                            <div style="font-family: var(--font-mono); font-size: 0.72rem; color: #06b6d4; margin-bottom: 0.25rem;">SetTagPrefix(...)</div>
+                            <button type="button" class="wincc-classic-btn prefix7-btn active-btn" data-prefix="Moteur_1." onclick="selectSinglePrefix('Moteur_1.', this)">Moteur 1</button>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="Moteur_2." onclick="selectSinglePrefix('Moteur_2.', this)">Moteur 2</button>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="Moteur_3." onclick="selectSinglePrefix('Moteur_3.', this)">Moteur 3</button>
+                            <div style="height: 0.5rem;"></div>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="S7-Programme/Utilisateur." onclick="selectSinglePrefix('S7-Programme/Utilisateur.', this)">DB Utilisateur</button>
+                            <div style="height: 0.5rem;"></div>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="S7-Programme/Machine1." onclick="selectSinglePrefix('S7-Programme/Machine1.', this)">Machine 1</button>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="S7-Programme/Machine2." onclick="selectSinglePrefix('S7-Programme/Machine2.', this)">Machine 2</button>
+                            <button type="button" class="wincc-classic-btn prefix7-btn" data-prefix="S7-Programme/Machine3." onclick="selectSinglePrefix('S7-Programme/Machine3.', this)">Machine 3</button>
+                        </div>
+
+                        <!-- FenetreDeVue1 unique qui change de préfixe et de titre -->
+                        <div id="singleWindowContainer" style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem;"></div>
+                    </div>
+                </div>
+
+                <!-- SOUS-VUE C : Vue Moteur.PDL protégée (Partie I étapes 8 et 9) -->
+                <div id="subview-moteur-protected" style="display: none;">
+                    <div style="max-width: 620px; margin: 0 auto; background: #111827; border: 1px solid #374151; border-radius: 12px; padding: 1.5rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                            <h3 style="font-size: 1.1rem; font-weight: 700; color: #10b981;">✅ Accès autorisé à Moteur.PDL (« Changement de vue »)</h3>
+                            <span class="tag emerald">Utilisateur : <span id="moteurUserTag">Paul</span></span>
+                        </div>
+                        <p style="font-size: 0.88rem; color: #9ca3af; margin-bottom: 1.25rem;">
+                            Cette vue s'est ouverte car votre compte possède l'autorisation <code>Changement de vue</code>. Le champ E/S <strong>Consigne de vitesse</strong> ci-dessous est protégé par l'autorisation <code>Saisir valeur</code> :
+                        </p>
+
+                        <div style="background: #090d16; border: 1px solid #1f2937; border-radius: 10px; padding: 1.15rem; display: flex; flex-direction: column; gap: 1rem;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+                                <div>
+                                    <div style="font-weight: 700; font-size: 0.92rem;">Champ E/S : Consigne de vitesse</div>
+                                    <div style="font-size: 0.78rem; color: #6b7280;"><code>Propriétés → Divers → Autorisation = Saisir valeur</code></div>
+                                </div>
+                                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                                    <input type="number" id="protectedSetpointInput" value="950" min="0" max="1400" class="dialog-input" style="width: 120px; margin-top: 0;">
+                                    <button type="button" class="wincc-classic-btn" onclick="applyProtectedSetpoint()">Valider</button>
+                                </div>
+                            </div>
+                            <div id="protectedSetpointFeedback" style="font-family: var(--font-mono); font-size: 0.82rem; color: #06b6d4;">
+                                Valeur actuelle dans ConsigneDeVitesse : 950 tr/min
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 2 : GUIDE PAS-À-PAS COMPLET, CODES C/VBS & CHECKLIST             -->
+    <!-- ===================================================================== -->
+    <section id="panel-guide" style="display: none;">
+        <!-- Barre de recherche rapide -->
+        <div class="search-bar-wrap" style="margin-bottom: 1.5rem;">
+            <input type="text" id="guideSearchInput" class="search-input" placeholder="Rechercher dans le TP3 (ex: PWRTLogin, @NOTP, SetTagPrefix, DB101, Contrôle-commande, VBS...)" oninput="filterGuideCards()">
+            <button type="button" class="filter-pill active" onclick="setGuideFilter('all', this)">Tout</button>
+            <button type="button" class="filter-pill" onclick="setGuideFilter('auth', this)">Partie I : Utilisateurs</button>
+            <button type="button" class="filter-pill" onclick="setGuideFilter('struct', this)">Partie II.1 : Faceplate</button>
+            <button type="button" class="filter-pill" onclick="setGuideFilter('prefix', this)">Partie II.2 : Préfixes &amp; DB</button>
+            <button type="button" class="filter-pill" onclick="setGuideFilter('fix', this)">Pièges &amp; Dépannage</button>
+        </div>
+
+        <!-- PARTIE I : GESTION DES UTILISATEURS -->
+        <div id="part1" class="section-header">
+            <h2 class="section-title"><span class="step-num">PARTIE I</span> Gestion des Utilisateurs, Raccourcis &amp; Autorisations</h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card guide-card" data-cat="auth" data-keywords="raccourcis ctrl+l ctrl+o ordinateur proprietes">
+                <h3>1–2. Quitter Runtime &amp; Raccourcis <code>Ctrl+L</code> / <code>Ctrl+O</code> <span class="time-badge">2 min</span></h3>
+                <ol class="step-list">
+                    <li>Quittez le mode <strong>WinCC Runtime</strong> pour revenir dans WinCC Explorer.</li>
+                    <li>Dans l'arborescence de gauche de <strong>WinCC Explorer</strong>, faites un clic droit sur votre poste sous <strong>Ordinateur → Propriétés</strong>.</li>
+                    <li>Ouvrez l'onglet <strong>Raccourcis</strong> (<em>Hotkeys</em>) : affectez <code>Ctrl+L</code> à l'action <strong>Connexion</strong> (<em>Logon</em>) et <code>Ctrl+O</code> à l'action <strong>Déconnexion</strong> (<em>Logoff</em>), puis validez avec <strong>OK</strong>.</li>
+                </ol>
+                <span class="verify-pill">Vérification : Les raccourcis <code>Ctrl+L</code> et <code>Ctrl+O</code> sont enregistrés dans les propriétés de l'ordinateur.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="auth" data-keywords="connexion deconnexion bouton pwrtlogin pwrtlogout useadmin.dll action c">
+                <h3>3–4. Boutons Connexion / Déconnexion &amp; Scripts C <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <code>Accueil.PDL</code>, placez deux boutons étiquetés <strong>Connexion</strong> et <strong>Déconnexion</strong>.</li>
+                    <li>Ouvrez <strong>Propriétés → onglet Événement → Souris → Clic de souris → Action en C</strong> sur chacun et collez les fonctions API <code>useadmin.dll</code> :</li>
+                </ol>
+                <div class="code-box">
+                    <div class="code-box-header">
+                        <span>Action C — Bouton « Connexion »</span>
+                        <button type="button" class="copy-btn" onclick="copyCodeBlock(this)">Copier</button>
+                    </div>
+                    <pre>#include "apdefap.h"
+void OnClick(char* lpszPictureName, char* lpszObjectName, char* lpszPropertyName)
+{
+#pragma code ("useadmin.dll")
+#include "PWRT_api.h"
+#pragma code ()
+
+PWRTLogin('c');
+}</pre>
+                </div>
+                <div class="code-box">
+                    <div class="code-box-header">
+                        <span>Action C — Bouton « Déconnexion »</span>
+                        <button type="button" class="copy-btn" onclick="copyCodeBlock(this)">Copier</button>
+                    </div>
+                    <pre>#include "apdefap.h"
+void OnClick(char* lpszPictureName, char* lpszObjectName, char* lpszPropertyName)
+{
+#pragma code ("useadmin.dll")
+#include "PWRT_api.h"
+#pragma code ()
+
+PWRTLogout();
+}</pre>
+                </div>
+            </div>
+
+            <div class="card guide-card" data-cat="auth" data-keywords="useradministrator groupes utilisateurs droits autorisations">
+                <h3>5. Créer Groupes &amp; Utilisateurs (<code>UserAdministrator</code>) <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <strong>WinCC Explorer</strong>, double-cliquez sur <strong>User Administrator</strong>.</li>
+                    <li>Créez vos groupes (ex. <code>Operateurs</code>, <code>Administrateurs</code>, <code>Invites</code>) et ajoutez les utilisateurs avec leurs mots de passe (ex. <code>Paul</code>).</li>
+                    <li>Cochez les autorisations souhaitées pour chaque groupe/utilisateur, notamment <strong>Changement de vue</strong> et <strong>Saisir valeur</strong>.</li>
+                    <li>Enregistrez et fermez <strong>User Administrator</strong>.</li>
+                </ol>
+                <span class="verify-pill">Vérification : L'utilisateur <code>Paul</code> dispose bien des droits <em>Changement de vue</em> et <em>Saisir valeur</em>.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="auth" data-keywords="currentuser localmachinename texte statique accueil.pdl">
+                <h3>6–7. Afficher <code>@CurrentUser</code> &amp; <code>@LocalMachineName</code> <span class="time-badge">3 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <code>Accueil.PDL</code>, placez deux objets <strong>Texte statique</strong> (et leurs étiquettes).</li>
+                    <li>Sur le premier : <strong>Propriétés → Texte / Police → Texte</strong> → clic droit sur l'ampoule → <strong>Variable</strong> → sélectionner la variable interne système <code>@CurrentUser</code>.</li>
+                    <li>Sur le second : relier de la même façon la propriété <strong>Texte</strong> à la variable système <code>@LocalMachineName</code>.</li>
+                </ol>
+                <span class="verify-pill">Vérification : Le nom de l'utilisateur connecté et le nom du PC s'affichent dynamiquement dans <code>Accueil.PDL</code>.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="auth" data-keywords="autorisation changement de vue saisir valeur mot de passe">
+                <h3>8–9. Protéger la vue Moteur &amp; le champ Consigne <span class="time-badge">3 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <code>Accueil.PDL</code>, sélectionnez le bouton de sélection de vue <strong>MOTEUR</strong> → <strong>Propriétés → Divers → Autorisation</strong> → choisissez <strong>Changement de vue</strong>.</li>
+                    <li>Ouvrez <code>Moteur.PDL</code>, sélectionnez le <strong>Champ E/S</strong> <code>Consigne de vitesse</code> → <strong>Propriétés → Divers → Autorisation</strong> → choisissez <strong>Saisir valeur</strong>.</li>
+                    <li>Enregistrez les deux vues (<code>Ctrl+S</code>).</li>
+                </ol>
+                <span class="verify-pill">Vérification : Sans connexion ou sans droit, WinCC refuse le changement de vue et la saisie de consigne.</span>
+            </div>
+        </div>
+
+        <!-- PARTIE II.1 : STRUCTURE MOTEUR & BOITE_MOTEUR.PDL -->
+        <div id="part2-1" class="section-header">
+            <h2 class="section-title"><span class="step-num">PARTIE II.1</span> Type de Structure <code>Moteur</code> &amp; Vue Type <code>Boite_Moteur.pdl</code></h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card guide-card" data-cat="struct" data-keywords="type de structure moteur short float bit db1">
+                <h3>1–2. Créer la Structure <code>Moteur</code> &amp; Instances <code>Moteur_1..3</code> <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <strong>WinCC Explorer</strong>, clic droit sur <strong>Type de structure → Nouveau type de structure</strong>, nommez-le <code>Moteur</code>.</li>
+                    <li>Ajoutez les 5 membres exacts (alignés sur <code>DB1</code>) :
+                        <br>• <code>SHORT ConsigneDeVitesse</code>
+                        <br>• <code>SHORT VitesseReele</code>
+                        <br>• <code>FLOAT Temperature</code>
+                        <br>• <code>BIT MarcheArret</code>
+                        <br>• <code>BIT ConsigneDeSens</code>
+                    </li>
+                    <li>Dans <strong>Stock de variables</strong>, générez les variables de structure pour les instances <code>Moteur_1</code>, <code>Moteur_2</code> et <code>Moteur_3</code> (en variables internes ou externes selon le DB).</li>
+                </ol>
+                <span class="verify-pill">Vérification : Les variables <code>Moteur_1.ConsigneDeVitesse</code> à <code>Moteur_3.ConsigneDeSens</code> existent dans le Stock de variables.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="struct fix" data-keywords="boite_moteur.pdl 280 650 notp currentuser i_moteur_prefixe dialogue dynamique">
+                <h3>3–4. Créer <code>Boite_Moteur.pdl</code>, Variables Fictives &amp; <code>@NOTP::</code> <span class="time-badge">6 min</span></h3>
+                <ol class="step-list">
+                    <li>Créez la vue <code>Boite_Moteur.pdl</code> (dimensions <code>280 x 650</code>).</li>
+                    <li><strong>Astuce Dialogue Dynamique (étape 4.2) :</strong> Créez un groupe interne <code>I_moteur_prefixe_</code> contenant les variables internes fictives <code>ConsigneDeVitesse</code> et <code>VitesseReelle</code> afin de pouvoir fermer le <strong>Dialogue Dynamique</strong> sans erreur (cliquez sur <strong>Valider</strong> puis <strong>Ignorer</strong> pour conserver le nom relatif sans préfixe).</li>
+                    <li>Liez les objets aux noms de membres seuls (<code>ConsigneDeVitesse</code>, <code>VitesseReele</code>, <code>MarcheArret</code>, <code>ConsigneDeSens</code>).</li>
+                    <li><strong>Astuce <code>@NOTP::</code> (NO Tag Prefix) :</strong> Pour afficher l'utilisateur connecté en bas du bloc d'affichage sans que WinCC ajoute <code>Moteur_1.</code> devant, liez le champ texte à <code>@NOTP::@CurrentUser</code>.</li>
+                </ol>
+                <span class="verify-pill">Vérification : <code>@NOTP::@CurrentUser</code> ignore le préfixe de la fenêtre de vues et affiche bien <code>Paul</code>.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="struct" data-keywords="imagedesmoteurs 3 fenetres de vues 280 650 prefixe de variable">
+                <h3>5–9. Assembler <code>ImageDesMoteurs.pdl</code> (3 Fenêtres) <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Créez <code>ImageDesMoteurs.pdl</code> et ajoutez un bouton de navigation vers cette vue dans la vue d'accueil.</li>
+                    <li>Placez trois objets <strong>Fenêtre de vues</strong> (largeur <code>280</code>, hauteur <code>650</code>), en laissant une marge libre à gauche de la 1ère fenêtre pour les 7 boutons suivants.</li>
+                    <li>Dans les propriétés de chaque fenêtre de vues, réglez <strong>Nom de vue</strong> = <code>Boite_Moteur.pdl</code> et <strong>Préfixe de variable</strong> = <code>Moteur_1.</code>, <code>Moteur_2.</code> et <code>Moteur_3.</code> (avec le point final !).</li>
+                </ol>
+                <span class="verify-pill">Vérification : En Runtime, les 3 blocs affichent indépendamment <code>Moteur_1.</code>, <code>Moteur_2.</code> et <code>Moteur_3.</code>.</span>
+            </div>
+        </div>
+
+        <!-- PARTIE II.2 : COMMUTATION DYNAMIQUE & DB101-DB103 -->
+        <div id="part2-2" class="section-header">
+            <h2 class="section-title"><span class="step-num">PARTIE II.2</span> Commutation des 7 Préfixes &amp; Attribut Contrôle-Commande (DB101–103)</h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card guide-card" data-cat="prefix" data-keywords="getvisible setvisible afficher masquer fenetredevue1">
+                <h3>1–3. Action C Afficher / Masquer (<code>GetVisible / SetVisible</code>) <span class="time-badge">3 min</span></h3>
+                <ol class="step-list">
+                    <li>Placez les boutons <code>Moteur 1</code>, <code>Moteur 2</code>, <code>Moteur 3</code> au-dessus des fenêtres dans <code>ImageDesMoteurs.pdl</code>.</li>
+                    <li>Sur l'événement <strong>Clic de souris → Action en C</strong> de chaque bouton, basculez la visibilité de <code>FenetreDeVue1</code> (puis 2 et 3) :</li>
+                </ol>
+                <div class="code-box">
+                    <div class="code-box-header">
+                        <span>Action C — Bascule Visibilité Fenêtre de Vue</span>
+                        <button type="button" class="copy-btn" onclick="copyCodeBlock(this)">Copier</button>
+                    </div>
+                    <pre>#include "apdefap.h"
+void OnClick(char* lpszPictureName, char* lpszObjectName, char* lpszPropertyName)
+{
+int a;
+a = GetVisible(lpszPictureName, "FenetreDeVue1");
+a = !a;
+SetVisible(lpszPictureName, "FenetreDeVue1", a);
+}</pre>
+                </div>
+            </div>
+
+            <div class="card guide-card" data-cat="prefix" data-keywords="modification titre prefixe de variable liaison directe">
+                <h3>4. Afficher le Préfixe dans le Titre de la Fenêtre <span class="time-badge">2 min</span></h3>
+                <ol class="step-list">
+                    <li>Sélectionnez la fenêtre de vues (<code>FenetreDeVue1</code>) → <strong>Propriétés → onglet Événement</strong>.</li>
+                    <li>Développez <strong>Rubriques propriétés → Divers → Préfixe de variable</strong>, faites un clic droit sur l'événement <strong>Modification → Liaison directe</strong>.</li>
+                    <li><strong>Source :</strong> cocher <strong>Propriété</strong> → <code>cet objet</code> → <strong>Préfixe de variable</strong>.</li>
+                    <li><strong>Cible :</strong> cocher <strong>Objet dans la vue</strong> → <code>cet objet</code> → <strong>Titre</strong> → <strong>OK</strong>.</li>
+                </ol>
+                <span class="verify-pill">Vérification : Dès que le préfixe change, la barre de titre de la fenêtre affiche automatiquement le nouveau préfixe.</span>
+            </div>
+
+            <div class="card guide-card" data-cat="prefix" data-keywords="7 boutons settagprefix setpicturename db utilisateur machine 1 machine 3">
+                <h3>5. Les 7 Boutons de Préfixe (<code>SetTagPrefix</code>) <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Placez les 7 boutons à gauche de <code>FenetreDeVue1</code> : <code>Moteur 1</code>, <code>Moteur 2</code>, <code>Moteur 3</code>, <code>DB Utilisateur</code>, <code>Machine 1</code>, <code>Machine 2</code>, <code>Machine 3</code>.</li>
+                    <li>Sur chaque bouton (<strong>Clic de souris → Action en C</strong>), masquez la fenêtre, changez le préfixe, rechargez <code>Boite_Moteur.pdl</code> et réaffichez :</li>
+                </ol>
+                <div class="code-box">
+                    <div class="code-box-header">
+                        <span>Action C — Commutation de Préfixe (ex: DB Utilisateur / Machine 3)</span>
+                        <button type="button" class="copy-btn" onclick="copyCodeBlock(this)">Copier</button>
+                    </div>
+                    <pre>#include "apdefap.h"
+void OnClick(char* lpszPictureName, char* lpszObjectName, char* lpszPropertyName)
+{
+SetVisible(lpszPictureName, "FenetreDeVue1", 0);
+SetTagPrefix(lpszPictureName, "FenetreDeVue1", "S7-Programme/Utilisateur.");
+SetPictureName(lpszPictureName, "FenetreDeVue1", "Boite_Moteur.pdl");
+SetVisible(lpszPictureName, "FenetreDeVue1", 1);
+}
+/* Préfixes des 7 boutons :
+   - Moteur 1..3      : "Moteur_1." , "Moteur_2." , "Moteur_3."
+   - DB Utilisateur   : "S7-Programme/Utilisateur."
+   - Machine 1..3     : "S7-Programme/Machine1." .. "S7-Programme/Machine3." */</pre>
+                </div>
+            </div>
+
+            <div class="card guide-card" data-cat="prefix fix" data-keywords="db101 db103 controle-commande compiler os s7_m_c">
+                <h3>6–8. Attribut « Contrôle-commande » (<code>DB101–DB103</code>) &amp; Compilation OS <span class="time-badge">4 min</span></h3>
+                <ol class="step-list">
+                    <li>Dans <strong>SIMATIC Manager</strong>, sélectionnez les blocs de données <code>DB101</code> à <code>DB103</code> → clic droit → <strong>Propriétés de l'objet → onglet Attributs</strong> → activez <strong>Contrôle-commande</strong> (<em>Operator Control and Monitoring</em>).</li>
+                    <li>Ouvrez chaque DB (<code>DB101–DB103</code>) et activez également l'attribut <strong>Contrôle-commande</strong> (icône fanion) sur chaque mnémonique interne du bloc, puis enregistrez.</li>
+                    <li>Faites un clic droit sur la station OS (<code>PosteDeCommande</code>) → <strong>Compiler</strong> pour transférer automatiquement les structures et variables vers WinCC.</li>
+                </ol>
+                <span class="verify-pill">Vérification : Sans cet attribut sur le DB <strong>et</strong> sur ses variables, la compilation OS ignore les DB101–103.</span>
+            </div>
+        </div>
+
+        <!-- BONUS VBS & DÉPANNAGE -->
+        <div id="vbs-fix" class="section-header">
+            <h2 class="section-title"><span class="step-num">BONUS &amp; FIX</span> Script VBS (+100) &amp; Pièges Fréquents du TP3</h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card guide-card" data-cat="prefix" data-keywords="vbs incrementation +100 hmiruntime.tags read write">
+                <h3>Bonus VBS — Incrémentation de la Consigne (<code>+100</code>) <span class="time-badge">2 min</span></h3>
+                <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 0.5rem;">
+                    Script VBS prêt à coller sur l'événement <code>OnClick</code> d'un bouton <code>+100</code> pour lire, incrémenter et réécrire la consigne :
+                </p>
+                <div class="code-box">
+                    <div class="code-box-header">
+                        <span>Action VBS — Augmentation de consigne (+100)</span>
+                        <button type="button" class="copy-btn" onclick="copyCodeBlock(this)">Copier</button>
+                    </div>
+                    <pre>Sub OnClick(Byval Item)
+'------------------------------------------------
+'Augmentation de la valeur de consigne (+100)
+'------------------------------------------------
+Dim ma_val
+
+Set ma_val = HMIRuntime.Tags("S7-Programme/Utilisateur.ConsigneDeVitesse")
+ma_val.Read
+
+ma_val.Value = ma_val.Value + 100
+ma_val.Write
+
+End Sub</pre>
+                </div>
+            </div>
+
+            <div class="card guide-card" data-cat="fix" data-keywords="piege notp erreur variable ouverte compilation">
+                <h3>Récapitulatif des 3 Pièges Classiques en Salle TP</h3>
+                <p style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.65;">
+                    <strong>1. Oublier <code>@NOTP::</code> devant <code>@CurrentUser</code> :</strong> dans <code>Boite_Moteur.pdl</code>, WinCC concatène le préfixe de la fenêtre (<code>Moteur_1.@CurrentUser</code>), ce qui affiche <code>***</code> ou vide. Toujours écrire <code>@NOTP::@CurrentUser</code>.<br>
+                    <strong>2. Oublier le point final <code>.</code> dans <code>SetTagPrefix</code> :</strong> écrivez <code>"Moteur_1."</code> et non <code>"Moteur_1"</code>, sinon la variable devient <code>Moteur_1ConsigneDeVitesse</code>.<br>
+                    <strong>3. Recharger la vue après <code>SetTagPrefix</code> :</strong> il faut impérativement appeler <code>SetPictureName(..., "Boite_Moteur.pdl")</code> après <code>SetTagPrefix</code> pour forcer la réévaluation des variables.
+                </p>
+            </div>
+        </div>
+
+        <!-- CHECKLIST FINALE TP3 -->
+        <section id="checklist" class="checklist-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                <h2 style="font-size: 1.18rem; font-weight: 700;">Checklist Finale de Validation TP3</h2>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <span id="tp3-progress-text" style="font-family: var(--font-mono); color: var(--accent-cyan); font-weight: 700;">0 / 10 (0%)</span>
+                    <button type="button" class="reset-btn" onclick="resetTp3Checklist()">Réinitialiser</button>
+                </div>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="tp3-progress-fill"></div>
+            </div>
+
+            <div id="tp3-checklist-items">
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Raccourcis clavier <code>Ctrl+L</code> (Connexion) et <code>Ctrl+O</code> (Déconnexion) configurés dans <strong>Ordinateur → Propriétés → Raccourcis</strong></span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Boutons <code>Connexion</code> (<code>PWRTLogin('c');</code>) et <code>Déconnexion</code> (<code>PWRTLogout();</code>) configurés en C dans <code>Accueil.PDL</code></span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Groupes, utilisateurs, mots de passe et autorisations créés dans <strong>User Administrator</strong></span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Variables système <code>@CurrentUser</code> et <code>@LocalMachineName</code> affichées via des <strong>Textes statiques</strong> dans <code>Accueil.PDL</code></span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Protection par mot de passe activée sur le bouton <code>Moteur</code> (<em>Changement de vue</em>) et sur le champ consigne (<em>Saisir valeur</em>)</span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Type de structure <code>Moteur</code> créé (5 membres) et instances <code>Moteur_1</code> à <code>Moteur_3</code> générées</span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Bloc d'affichage <code>Boite_Moteur.pdl</code> (<code>280x650</code>) configuré avec <code>@NOTP::@CurrentUser</code> et variables internes fictives</span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span><code>ImageDesMoteurs.pdl</code> créée avec 3 fenêtres de vues et boutons de bascule visibilité (<code>GetVisible / SetVisible</code>)</span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>7 boutons de commutation de préfixe (<code>SetTagPrefix</code>) et affichage dynamique du préfixe dans le <strong>Titre</strong> de la fenêtre</span></label>
+                <label class="check-item"><input type="checkbox" onchange="updateTp3Progress()"><span>Attribut <strong>Contrôle-commande</strong> activé sur <code>DB101–DB103</code> + mnémoniques, et <strong>Compilation OS</strong> réussie</span></label>
+            </div>
+        </section>
+    </section>
+</main>
+
+<!-- ===================================================================== -->
+<!-- MODALES WINCC RUNTIME (CONNEXION PWRTLogin & ERREUR AUTORISATION)     -->
+<!-- ===================================================================== -->
+<div id="loginModal" class="modal-backdrop">
+    <div class="wincc-dialog">
+        <div class="wincc-dialog-title">
+            <span>🔑 Connexion Système WinCC — PWRTLogin('c')</span>
+            <button type="button" onclick="closeLoginDialog()" style="background: none; border: none; color: #fff; font-weight: 800; cursor: pointer;">✕</button>
+        </div>
+        <div class="wincc-dialog-body">
+            <div style="font-size: 0.82rem; color: #9ca3af; margin-bottom: 0.85rem;">
+                Sélectionnez un profil prédéfini de <code>UserAdministrator</code> ou saisissez un identifiant :
+            </div>
+
+            <div style="display: flex; gap: 0.45rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <button type="button" class="wincc-classic-btn" onclick="fillPresetUser('Paul', '1234')">Paul (Opérateur)</button>
+                <button type="button" class="wincc-classic-btn" onclick="fillPresetUser('Admin', 'admin')">Admin (Tous droits)</button>
+                <button type="button" class="wincc-classic-btn" onclick="fillPresetUser('Invite', '0000')">Invite (Sans droits)</button>
+            </div>
+
+            <div style="margin-bottom: 0.75rem;">
+                <label style="font-size: 0.8rem; font-weight: 600; color: #d1d5db;">Nom d'utilisateur :</label>
+                <input type="text" id="loginUserInput" class="dialog-input" value="Paul" placeholder="ex: Paul">
+            </div>
+
+            <div style="margin-bottom: 1.1rem;">
+                <label style="font-size: 0.8rem; font-weight: 600; color: #d1d5db;">Mot de passe :</label>
+                <input type="password" id="loginPassInput" class="dialog-input" value="1234" placeholder="••••">
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+                <button type="button" class="wincc-classic-btn" onclick="closeLoginDialog()">Annuler</button>
+                <button type="button" class="wincc-classic-btn active-btn" onclick="submitLogin()">OK (Connexion)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="permAlertModal" class="modal-backdrop">
+    <div class="wincc-dialog" style="border-color: #ef4444;">
+        <div class="wincc-dialog-title" style="background: linear-gradient(90deg, #b91c1c, #dc2626);">
+            <span>⛔ WinCC Runtime — Autorisation insuffisante</span>
+            <button type="button" onclick="closePermAlert()" style="background: none; border: none; color: #fff; font-weight: 800; cursor: pointer;">✕</button>
+        </div>
+        <div class="wincc-dialog-body">
+            <p id="permAlertMessage" style="font-size: 0.9rem; color: #f3f4f6; margin-bottom: 1rem;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+                <button type="button" class="wincc-classic-btn" onclick="closePermAlert()">Fermer</button>
+                <button type="button" class="wincc-classic-btn active-btn" onclick="closePermAlert(); openLoginDialog();">Ouvrir Connexion (Ctrl+L)</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    TP 3 SCADA WinCC — Gestion des Utilisateurs &amp; Vue Type (PosteDeCommande) • Simulateur &amp; Guide d'Ingénierie
+</footer>
+
+<script>
+    // =========================================================================
+    // 1. GESTION DES UTILISATEURS & AUTORISATIONS (UserAdministrator)
+    // =========================================================================
+    const usersDB = {
+        'Paul': { group: 'Operateurs', perms: ['Changement de vue', 'Saisir valeur'] },
+        'Admin': { group: 'Administrateurs', perms: ['Changement de vue', 'Saisir valeur', 'Administration'] },
+        'Invite': { group: 'Invites', perms: [] }
+    };
+
+    let currentUser = null; // null = déconnecté
+
+    function updateAuthUI() {
+        const userBox = document.getElementById('simCurrentUserBox');
+        const permBadge = document.getElementById('activePermsBadge');
+        const moteurTag = document.getElementById('moteurUserTag');
+
+        if (!currentUser) {
+            userBox.textContent = '--- (Déconnecté)';
+            userBox.style.color = '#6b7280';
+            permBadge.textContent = 'Aucun (Déconnecté)';
+            permBadge.style.color = '#ef4444';
+        } else {
+            const info = usersDB[currentUser] || { group: 'Utilisateurs', perms: ['Changement de vue', 'Saisir valeur'] };
+            userBox.textContent = currentUser;
+            userBox.style.color = '#111827';
+            if (moteurTag) moteurTag.textContent = currentUser;
+
+            if (info.perms.length === 0) {
+                permBadge.textContent = `${currentUser} (${info.group} — Lecture seule)`;
+                permBadge.style.color = '#f59e0b';
+            } else {
+                permBadge.textContent = `${currentUser} [${info.perms.join(' • ')}]`;
+                permBadge.style.color = '#10b981';
+            }
+        }
+
+        // Mettre à jour @NOTP::@CurrentUser dans toutes les vues types actives
+        document.querySelectorAll('.notp-current-user-val').forEach(el => {
+            el.textContent = currentUser ? currentUser : '---';
+        });
+    }
+
+    function hasPermission(permName) {
+        if (!currentUser) return false;
+        const info = usersDB[currentUser] || { perms: ['Changement de vue', 'Saisir valeur'] };
+        return info.perms.includes(permName);
+    }
+
+    function openLoginDialog() {
+        document.getElementById('loginModal').classList.add('open');
+        document.getElementById('loginUserInput').focus();
+    }
+
+    function closeLoginDialog() {
+        document.getElementById('loginModal').classList.remove('open');
+    }
+
+    function fillPresetUser(u, p) {
+        document.getElementById('loginUserInput').value = u;
+        document.getElementById('loginPassInput').value = p;
+    }
+
+    function submitLogin() {
+        const u = (document.getElementById('loginUserInput').value || '').trim();
+        if (!u) return;
+        currentUser = u;
+        closeLoginDialog();
+        updateAuthUI();
+    }
+
+    function doLogout() {
+        currentUser = null;
+        updateAuthUI();
+        // Si on était sur la vue protégée Moteur.PDL, revenir sur ImageDesMoteurs
+        if (document.getElementById('subview-moteur-protected').style.display === 'block') {
+            setSimSubView('faceplate3');
+        }
+    }
+
+    function showPermAlert(msg) {
+        document.getElementById('permAlertMessage').textContent = msg;
+        document.getElementById('permAlertModal').classList.add('open');
+    }
+
+    function closePermAlert() {
+        document.getElementById('permAlertModal').classList.remove('open');
+    }
+
+    // Raccourcis clavier globaux Ctrl+L et Ctrl+O (Partie I étape 2)
+    window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+            e.preventDefault();
+            openLoginDialog();
+        } else if (e.ctrlKey && e.key.toLowerCase() === 'o') {
+            e.preventDefault();
+            doLogout();
+        } else if (e.key === 'Escape') {
+            closeLoginDialog();
+            closePermAlert();
+        }
+    });
+
+    // =========================================================================
+    // 2. INSTANCES DE STRUCTURE MOTEUR (Moteur_1..3, DB Utilisateur, Machine 1..3)
+    // =========================================================================
+    const instancesData = {
+        'Moteur_1.': { consigne: 600, speed: 0, run: false, dirLeft: false, visible: true },
+        'Moteur_2.': { consigne: 1100, speed: 0, run: true, dirLeft: true, visible: true },
+        'Moteur_3.': { consigne: 1350, speed: 0, run: false, dirLeft: false, visible: true },
+        'S7-Programme/Utilisateur.': { consigne: 800, speed: 0, run: true, dirLeft: false, visible: true },
+        'S7-Programme/Machine1.': { consigne: 450, speed: 0, run: false, dirLeft: true, visible: true },
+        'S7-Programme/Machine2.': { consigne: 950, speed: 0, run: true, dirLeft: false, visible: true },
+        'S7-Programme/Machine3.': { consigne: 1320, speed: 0, run: true, dirLeft: true, visible: true }
+    };
+
+    let activeSinglePrefix = 'Moteur_1.';
+
+    function createFaceplateHTML(prefix, isSingleMode) {
+        const d = instancesData[prefix];
+        const safeId = prefix.replace(/[^a-zA-Z0-9]/g, '_');
+        const cPct = Math.min(100, (d.consigne / 1400) * 100);
+        const sPct = Math.min(100, (d.speed / 1400) * 100);
+
+        return `
+        <div class="faceplate-window" id="fp_win_${safeId}_${isSingleMode ? 'single' : 'multi'}" style="display: ${(!isSingleMode && !d.visible) ? 'none' : 'block'};">
+            <!-- Titre lié dynamiquement à Préfixe de variable via événement Modification -->
+            <div class="faceplate-titlebar">
+                <span>${prefix}</span>
+                <span style="font-size: 0.68rem; opacity: 0.85;">Boite_Moteur.pdl</span>
+            </div>
+            <div class="faceplate-body">
+                <!-- En-têtes Valeur de consigne / Valeur réelle -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <div class="fp-header-box">Valeur de<br>consigne</div>
+                    <div class="fp-header-box">Valeur<br>réelle</div>
+                </div>
+
+                <!-- Deux Bargraphes 0..+1400 avec seuil 1300 -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <div class="fp-bar-container">
+                        <div class="fp-bar-track">
+                            <div class="fp-threshold-1300"></div>
+                            <div class="fp-bar-fill ${d.consigne >= 1300 ? 'over-1300' : ''}" id="barC_${safeId}_${isSingleMode}" style="height: ${cPct}%;"></div>
+                        </div>
+                        <div class="fp-scale">
+                            <span>+1400</span><span>+1200</span><span>+1000</span><span>+800</span><span>+600</span><span>+400</span><span>+200</span><span>+0</span>
+                        </div>
+                    </div>
+
+                    <div class="fp-bar-container">
+                        <div class="fp-bar-track">
+                            <div class="fp-threshold-1300"></div>
+                            <div class="fp-bar-fill ${d.speed >= 1300 ? 'over-1300' : ''}" id="barS_${safeId}_${isSingleMode}" style="height: ${sPct}%;"></div>
+                        </div>
+                        <div class="fp-scale">
+                            <span>+1400</span><span>+1200</span><span>+1000</span><span>+800</span><span>+600</span><span>+400</span><span>+200</span><span>+0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Champs E/S numériques verts (Consigne éditable + Réelle sortie) -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
+                    <input type="number" min="0" max="1400" step="50" value="${d.consigne}"
+                        id="ioC_${safeId}_${isSingleMode}"
+                        class="fp-io-green"
+                        onchange="updateInstanceConsigne('${prefix}', this.value, this)">
+                    <div class="fp-io-green" id="ioS_${safeId}_${isSingleMode}">${String(Math.round(d.speed)).padStart(4, '0')}</div>
+                </div>
+
+                <!-- Bascules Marche/Arrêt & Gauche/Droite + Bouton Bonus VBS +100 -->
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.35rem; font-size: 0.74rem; font-weight: 700;">
+                    <div style="display: flex; align-items: center; gap: 0.3rem;">
+                        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 48px;">
+                            <span>Marche</span>
+                            <span>Arrêt</span>
+                        </div>
+                        <div class="fp-switch-box" onclick="toggleInstanceRun('${prefix}')">
+                            ${d.run ? '<div class="fp-lever-on"></div><div></div>' : '<div></div><div class="fp-lever-off"></div>'}
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="vbsIncrement100('${prefix}')" title="Script VBS : ma_val.Value + 100"
+                        style="background: #1e293b; color: #38bdf8; border: 1px solid #475569; border-radius: 4px; padding: 0.25rem 0.4rem; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; cursor: pointer;">
+                        +100<br><span style="font-size: 0.58rem; color: #94a3b8;">VBS</span>
+                    </button>
+
+                    <div style="display: flex; align-items: center; gap: 0.3rem;">
+                        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 48px;">
+                            <span>Gauche</span>
+                            <span>Droite</span>
+                        </div>
+                        <div class="fp-switch-box" onclick="toggleInstanceDir('${prefix}')">
+                            ${d.dirLeft ? '<div class="fp-lever-on"></div><div></div>' : '<div></div><div class="fp-lever-off"></div>'}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Utilisateur actuel via @NOTP::@CurrentUser -->
+                <div class="fp-user-footer">
+                    <div>Utilisateur actuel:</div>
+                    <div class="notp-current-user-val">${currentUser ? currentUser : '---'}</div>
+                </div>
+            </div>
+        </div>`;
+    }
+
+    function renderAllFaceplates() {
+        const multiContainer = document.getElementById('threeWindowsContainer');
+        multiContainer.innerHTML = ['Moteur_1.', 'Moteur_2.', 'Moteur_3.']
+            .map(p => createFaceplateHTML(p, false))
+            .join('');
+
+        const singleContainer = document.getElementById('singleWindowContainer');
+        singleContainer.innerHTML = createFaceplateHTML(activeSinglePrefix, true);
+    }
+
+    function toggleWindowVisibility(prefix) {
+        instancesData[prefix].visible = !instancesData[prefix].visible;
+        renderAllFaceplates();
+    }
+
+    function selectSinglePrefix(prefix, btnEl) {
+        activeSinglePrefix = prefix;
+        document.querySelectorAll('.prefix7-btn').forEach(b => b.classList.remove('active-btn'));
+        if (btnEl) btnEl.classList.add('active-btn');
+        renderAllFaceplates();
+    }
+
+    function updateInstanceConsigne(prefix, rawVal, inputEl) {
+        const val = Math.max(0, Math.min(1400, Number(rawVal) || 0));
+        instancesData[prefix].consigne = val;
+        if (inputEl) {
+            inputEl.classList.add('edited-flash');
+            setTimeout(() => inputEl.classList.remove('edited-flash'), 400);
+        }
+        renderAllFaceplates();
+    }
+
+    function vbsIncrement100(prefix) {
+        const next = Math.min(1400, instancesData[prefix].consigne + 100);
+        instancesData[prefix].consigne = next;
+        renderAllFaceplates();
+    }
+
+    function toggleInstanceRun(prefix) {
+        instancesData[prefix].run = !instancesData[prefix].run;
+        renderAllFaceplates();
+    }
+
+    function toggleInstanceDir(prefix) {
+        instancesData[prefix].dirLeft = !instancesData[prefix].dirLeft;
+        renderAllFaceplates();
+    }
+
+    // Boucle de simulation de vitesse pour chaque instance (sans recréer tout le DOM)
+    setInterval(() => {
+        Object.keys(instancesData).forEach(prefix => {
+            const d = instancesData[prefix];
+            const target = d.run ? d.consigne : 0;
+            const diff = target - d.speed;
+            d.speed = Math.abs(diff) < 3 ? target : d.speed + diff * 0.2;
+
+            const safeId = prefix.replace(/[^a-zA-Z0-9]/g, '_');
+            const sPct = Math.min(100, (d.speed / 1400) * 100);
+            const rounded = String(Math.round(d.speed)).padStart(4, '0');
+
+            [true, false].forEach(isSingle => {
+                const barEl = document.getElementById(`barS_${safeId}_${isSingle}`);
+                const ioEl = document.getElementById(`ioS_${safeId}_${isSingle}`);
+                if (barEl) {
+                    barEl.style.height = `${sPct}%`;
+                    if (d.speed >= 1300) barEl.classList.add('over-1300');
+                    else barEl.classList.remove('over-1300');
+                }
+                if (ioEl) ioEl.textContent = rounded;
+            });
+        });
+    }, 180);
+
+    // =========================================================================
+    // 3. NAVIGATION SOUS-VUES & CONTRÔLE DES AUTORISATIONS TP3 (PARTIE I.8-9)
+    // =========================================================================
+    function setSimSubView(mode) {
+        document.getElementById('subview-faceplate3').style.display = mode === 'faceplate3' ? 'block' : 'none';
+        document.getElementById('subview-faceplate7').style.display = mode === 'faceplate7' ? 'block' : 'none';
+        document.getElementById('subview-moteur-protected').style.display = mode === 'moteurProtected' ? 'block' : 'none';
+
+        document.getElementById('btnSubFaceplate3').classList.toggle('active-btn', mode === 'faceplate3');
+        document.getElementById('btnSubFaceplate7').classList.toggle('active-btn', mode === 'faceplate7');
+        document.getElementById('btnSubMoteurProtected').classList.toggle('active-btn', mode === 'moteurProtected');
+    }
+
+    function tryOpenProtectedMoteur() {
+        if (!hasPermission('Changement de vue')) {
+            showPermAlert(
+                `Accès refusé à Moteur.PDL : l'autorisation « Changement de vue » est requise. ` +
+                (currentUser ? `L'utilisateur « ${currentUser} » ne dispose pas de ce droit.` : `Aucun utilisateur n'est actuellement connecté (utilisez Connexion ou Ctrl+L).`)
+            );
+            return;
+        }
+        setSimSubView('moteurProtected');
+    }
+
+    function applyProtectedSetpoint() {
+        if (!hasPermission('Saisir valeur')) {
+            showPermAlert(
+                `Modification refusée sur le champ E/S « Consigne de vitesse » : l'autorisation « Saisir valeur » est requise.`
+            );
+            return;
+        }
+        const val = Math.max(0, Math.min(1400, Number(document.getElementById('protectedSetpointInput').value) || 0));
+        document.getElementById('protectedSetpointFeedback').textContent =
+            `✅ Écriture autorisée (${currentUser}) → ConsigneDeVitesse = ${val} tr/min`;
+    }
+
+    // =========================================================================
+    // 4. HORLOGE ANALOGIQUE + NUMÉRIQUE EN TEMPS RÉEL
+    // =========================================================================
+    function updateSimClocks() {
+        const now = new Date();
+        document.getElementById('simDigitalClock').textContent = now.toLocaleTimeString('fr-FR');
+
+        const sec = now.getSeconds();
+        const min = now.getMinutes();
+        const hr = now.getHours() % 12;
+
+        const secDeg = sec * 6;
+        const minDeg = min * 6 + sec * 0.1;
+        const hrDeg = hr * 30 + min * 0.5;
+
+        document.getElementById('clockSecHand').setAttribute('transform', `rotate(${secDeg} 20 20)`);
+        document.getElementById('clockMinHand').setAttribute('transform', `rotate(${minDeg} 20 20)`);
+        document.getElementById('clockHourHand').setAttribute('transform', `rotate(${hrDeg} 20 20)`);
+    }
+    setInterval(updateSimClocks, 1000);
+
+    // =========================================================================
+    // 5. ONGLET PRINCIPAL (SIMULATEUR VS GUIDE), FILTRES, COPIE & CHECKLIST
+    // =========================================================================
+    function switchMainTab(tab) {
+        const simPanel = document.getElementById('panel-sim');
+        const guidePanel = document.getElementById('panel-guide');
+        const btnSim = document.getElementById('tabBtnSim');
+        const btnGuide = document.getElementById('tabBtnGuide');
+
+        if (tab === 'sim') {
+            simPanel.style.display = 'block';
+            guidePanel.style.display = 'none';
+            btnSim.classList.add('active');
+            btnGuide.classList.remove('active');
+        } else {
+            simPanel.style.display = 'none';
+            guidePanel.style.display = 'block';
+            btnGuide.classList.add('active');
+            btnSim.classList.remove('active');
+        }
+    }
+
+    let currentGuideCat = 'all';
+    function setGuideFilter(cat, btnEl) {
+        currentGuideCat = cat;
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+        filterGuideCards();
+    }
+
+    function filterGuideCards() {
+        const q = (document.getElementById('guideSearchInput').value || '').toLowerCase().trim();
+        document.querySelectorAll('.guide-card').forEach(card => {
+            const cat = card.dataset.cat || '';
+            const text = (card.innerText + ' ' + (card.dataset.keywords || '')).toLowerCase();
+            const okCat = currentGuideCat === 'all' || cat.includes(currentGuideCat);
+            const okText = !q || text.includes(q);
+            card.style.display = (okCat && okText) ? 'block' : 'none';
+        });
+    }
+
+    function copyCodeBlock(btn) {
+        const pre = btn.closest('.code-box').querySelector('pre');
+        const text = pre.innerText;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+
+        const orig = btn.textContent;
+        btn.textContent = 'Copié !';
+        setTimeout(() => { btn.textContent = orig; }, 1400);
+    }
+
+    function updateTp3Progress() {
+        try {
+            const cbs = document.querySelectorAll('#tp3-checklist-items input[type="checkbox"]');
+            let count = 0;
+            const state = [];
+            cbs.forEach(cb => {
+                state.push(cb.checked);
+                if (cb.checked) {
+                    count++;
+                    cb.parentElement.classList.add('completed');
+                } else {
+                    cb.parentElement.classList.remove('completed');
+                }
+            });
+            const total = cbs.length;
+            const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+            document.getElementById('tp3-progress-text').textContent = `${count} / ${total} (${pct}%)`;
+            document.getElementById('tp3-progress-fill').style.width = `${pct}%`;
+            localStorage.setItem('tp3_wincc_checklist', JSON.stringify(state));
+        } catch (e) {}
+    }
+
+    function resetTp3Checklist() {
+        document.querySelectorAll('#tp3-checklist-items input[type="checkbox"]').forEach(cb => cb.checked = false);
+        updateTp3Progress();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('tp3_wincc_checklist'));
+            if (Array.isArray(saved)) {
+                document.querySelectorAll('#tp3-checklist-items input[type="checkbox"]').forEach((cb, i) => {
+                    if (saved[i]) cb.checked = true;
+                });
+            }
+        } catch (e) {}
+        updateTp3Progress();
+        updateSimClocks();
+        renderAllFaceplates();
+        updateAuthUI();
+    });
+</script>
+</body>
+</html>
